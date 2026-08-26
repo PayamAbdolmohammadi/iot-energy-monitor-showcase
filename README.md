@@ -1,36 +1,36 @@
 # IoT Energy Monitor
 
-IoT Energy Monitor is an IoT energy monitoring platform built to demonstrate two device communication approaches within one system:
+IoT Energy Monitor ist eine IoT-Plattform zur Energieüberwachung, die zwei Ansätze für die Gerätekommunikation innerhalb eines Systems demonstriert:
 
-| Device | Name | Communication |
+| Gerät | Name | Kommunikation |
 |---|---|---|
-| `DEV-001` | HTTP Energy Meter | HTTP with a per-device API key |
-| `DEV-002` | MQTT Energy Meter | MQTT through Eclipse Mosquitto |
+| `DEV-001` | HTTP-Energiezähler | HTTP mit einem gerätespezifischen API-Schlüssel |
+| `DEV-002` | MQTT-Energiezähler | MQTT über Eclipse Mosquitto |
 
-Both devices use the same Laravel backend, MySQL storage, energy analytics, and dashboard.
+Beide Geräte verwenden dasselbe Laravel-Backend, dieselbe MySQL-Datenbank, dieselben Energieanalysen und dasselbe Dashboard.
 
-![IoT Energy Monitor Dashboard](docs/screenshots/dashboard-overview.png)
+![Dashboard des IoT Energy Monitor](docs/screenshots/dashboard-overview.png)
 
-Both devices are monitored independently in the same dashboard, with measurements and analytics scoped to the selected device.
+Beide Geräte werden unabhängig voneinander im selben Dashboard überwacht. Messwerte und Analysen beziehen sich dabei jeweils auf das ausgewählte Gerät.
 
-## What the Project Demonstrates
+## Was das Projekt demonstriert
 
-- REST/HTTP IoT ingestion and MQTT publish/subscribe messaging
-- Eclipse Mosquitto with a server-side Laravel MQTT consumer
-- Per-device transport enforcement and device isolation
-- A shared `MeasurementIngestionService` for both ingestion paths
-- Real-time telemetry display, power trends, and energy analytics
-- A responsive dashboard backed by device-scoped read APIs
-- A Dockerized local environment and automated unit and feature tests
+- IoT-Datenerfassung über REST/HTTP und Publish/Subscribe-Kommunikation über MQTT
+- Eclipse Mosquitto mit einem serverseitigen Laravel-MQTT-Consumer
+- Durchsetzung des gerätespezifischen Übertragungswegs und Trennung der Gerätedaten
+- Einen gemeinsamen `MeasurementIngestionService` für beide Erfassungswege
+- Echtzeitdarstellung von Telemetriedaten, Leistungsverläufen und Energieanalysen
+- Ein responsives Dashboard auf Basis gerätespezifischer Lese-APIs
+- Eine Docker-basierte lokale Umgebung sowie automatisierte Unit- und Feature-Tests
 
-## Architecture
+## Architektur
 
 ```text
-DEV-001: HTTP Energy Meter
+DEV-001: HTTP-Energiezähler
         |
         | HTTP + X-Device-Key
         v
-Laravel REST API
+Laravel-REST-API
         |
         v
 AuthenticateDevice
@@ -52,103 +52,103 @@ AuthenticateDevice
 MqttMeasurementHandler
         ^
         |
-Laravel MQTT Consumer
+Laravel-MQTT-Consumer
         ^
         |
 Eclipse Mosquitto
         ^
         | MQTT
-DEV-002: MQTT Energy Meter
+DEV-002: MQTT-Energiezähler
 
 
 MySQL
   |
-  +--> Device-scoped read APIs --------+
-  |                                    |
-  +--> EnergyAnalyticsService ---------+--> Dashboard
+  +--> Gerätespezifische Lese-APIs -----+
+  |                                     |
+  +--> EnergyAnalyticsService ----------+--> Dashboard
 ```
 
-Transport-specific authentication and validation stay at the HTTP and MQTT boundaries. After a message is accepted, both paths use the same ingestion service, storage model, read APIs, and analytics logic.
+Transportspezifische Authentifizierung und Validierung erfolgen an den HTTP- und MQTT-Schnittstellen. Nachdem eine Nachricht akzeptiert wurde, verwenden beide Wege denselben Erfassungsdienst, dasselbe Speichermodell, dieselben Lese-APIs und dieselbe Analyselogik.
 
-## HTTP vs MQTT
+## HTTP im Vergleich zu MQTT
 
-| Device | Transport | Path |
+| Gerät | Transport | Pfad |
 |---|---|---|
-| `DEV-001` | HTTP | Device → REST API → Laravel |
-| `DEV-002` | MQTT | Device → Mosquitto → Laravel consumer |
+| `DEV-001` | HTTP | Gerät → REST-API → Laravel |
+| `DEV-002` | MQTT | Gerät → Mosquitto → Laravel-Consumer |
 
-The HTTP device authenticates with `X-Device-Key`; the MQTT device identity comes from its topic. A device attempting to use the wrong transport is rejected, while valid measurements from both paths finish in the shared `MeasurementIngestionService`.
+Das HTTP-Gerät authentifiziert sich mit `X-Device-Key`; die Identität des MQTT-Geräts wird aus seinem Topic abgeleitet. Versucht ein Gerät, den falschen Transportweg zu verwenden, wird die Anfrage abgelehnt. Gültige Messwerte aus beiden Wegen gelangen dagegen in den gemeinsamen `MeasurementIngestionService`.
 
 ## Dashboard
 
-The dashboard provides:
+Das Dashboard bietet:
 
-- device selection with HTTP/MQTT transport badges
-- online/offline state and last-seen time
-- voltage, current, and real-time power
-- a recent power trend and recent measurements
-- device-specific energy consumption analytics
+- Geräteauswahl mit HTTP-/MQTT-Transportkennzeichnung
+- Online-/Offline-Status und Zeitpunkt des letzten Kontakts
+- Spannung, Stromstärke und Leistung in Echtzeit
+- Einen aktuellen Leistungsverlauf und die neuesten Messwerte
+- Gerätespezifische Analysen des Energieverbrauchs
 
-![Recent IoT Measurements](docs/screenshots/recent-measurements.png)
+![Aktuelle IoT-Messwerte](docs/screenshots/recent-measurements.png)
 
-Measurements from `DEV-001` and `DEV-002` remain isolated when users switch between devices.
+Die Messwerte von `DEV-001` und `DEV-002` bleiben beim Wechsel zwischen den Geräten vollständig voneinander getrennt.
 
-## Energy Analytics
+## Energieanalyse
 
-Stored power samples are converted to energy using elapsed time:
+Gespeicherte Leistungswerte werden anhand der verstrichenen Zeit in Energie umgerechnet:
 
 ```text
-Power samples + elapsed time → Wh → kWh
+Leistungswerte + verstrichene Zeit → Wh → kWh
 ```
 
-The analytics service uses trapezoidal integration and a configurable maximum telemetry gap, so long gaps are not blindly extrapolated. The dashboard reports Today, Daily Average, Current Month, Monthly Average, Last 30 Days, and Last 12 Months.
+Der Analysedienst verwendet die Trapezregel und einen konfigurierbaren maximalen Abstand zwischen Telemetriedaten. Längere Datenlücken werden daher nicht einfach extrapoliert. Das Dashboard zeigt die Werte für heute, den Tagesdurchschnitt, den aktuellen Monat, den Monatsdurchschnitt, die letzten 30 Tage und die letzten 12 Monate an.
 
-![Energy Consumption Analytics](docs/screenshots/energy-analytics.png)
+![Analyse des Energieverbrauchs](docs/screenshots/energy-analytics.png)
 
-## Technology Stack
+## Technologie-Stack
 
-| Area | Technologies |
+| Bereich | Technologien |
 |---|---|
 | Backend | PHP 8.3, Laravel 13 |
-| Database | MySQL 8.4 |
+| Datenbank | MySQL 8.4 |
 | MQTT | Eclipse Mosquitto, `php-mqtt/client` |
-| Frontend | Blade, vanilla JavaScript, Chart.js |
-| Infrastructure | Docker, Docker Compose, Nginx |
-| Testing | Laravel feature and unit tests, PHPUnit |
+| Frontend | Blade, Vanilla JavaScript, Chart.js |
+| Infrastruktur | Docker, Docker Compose, Nginx |
+| Tests | Laravel-Feature- und Unit-Tests, PHPUnit |
 
-## Key Engineering Decisions
+## Zentrale technische Entscheidungen
 
-1. **One ingestion service for both transports.** HTTP and MQTT share persistence and device-state behavior.
-2. **Transport concerns stay at the boundaries.** HTTP authentication and MQTT topic validation remain outside storage logic.
-3. **The dashboard is transport-agnostic.** It reads the same device-scoped APIs regardless of how telemetry arrived.
-4. **Device data stays isolated.** Measurements, latest readings, and analytics are scoped to one device.
-5. **MQTT remains server-side.** The browser never connects directly to the broker.
-6. **Analytics use stored telemetry.** HTTP and MQTT measurements follow the same calculation path.
-7. **Large gaps are skipped.** Missing telemetry is not treated as continuous energy consumption.
+1. **Ein Erfassungsdienst für beide Transportwege.** HTTP und MQTT verwenden dieselbe Persistenz- und Gerätestatuslogik.
+2. **Transportspezifische Aufgaben bleiben an den Schnittstellen.** HTTP-Authentifizierung und MQTT-Topic-Validierung sind von der Speicherlogik getrennt.
+3. **Das Dashboard ist transportunabhängig.** Unabhängig vom Übertragungsweg der Telemetriedaten greift es auf dieselben gerätespezifischen APIs zu.
+4. **Gerätedaten bleiben voneinander getrennt.** Messwerte, aktuelle Werte und Analysen sind jeweils einem einzelnen Gerät zugeordnet.
+5. **MQTT bleibt serverseitig.** Der Browser stellt keine direkte Verbindung zum Broker her.
+6. **Analysen basieren auf gespeicherten Telemetriedaten.** HTTP- und MQTT-Messwerte durchlaufen denselben Berechnungsweg.
+7. **Große Datenlücken werden übersprungen.** Fehlende Telemetriedaten werden nicht als kontinuierlicher Energieverbrauch interpretiert.
 
-## Demo Devices
+## Demogeräte
 
-| Device | Name | Transport |
+| Gerät | Name | Transport |
 |---|---|---|
-| `DEV-001` | HTTP Energy Meter | HTTP |
-| `DEV-002` | MQTT Energy Meter | MQTT |
+| `DEV-001` | HTTP-Energiezähler | HTTP |
+| `DEV-002` | MQTT-Energiezähler | MQTT |
 
-## Source Code
+## Quellcode
 
-The full source code is maintained in a private repository. If you would like to review the implementation, please send me your GitHub username and I can grant access.
+Der vollständige Quellcode wird in einem privaten Repository verwaltet. Wenn Sie die Implementierung prüfen möchten, senden Sie mir bitte Ihren GitHub-Benutzernamen, damit ich Ihnen Zugriff gewähren kann.
 
-## Security Notes
+## Sicherheitshinweise
 
-- API keys are not exposed through the dashboard or read APIs.
-- MQTT anonymous access was used only for local development.
-- A production MQTT deployment would require authentication, topic ACLs, and TLS.
-- Browser code contains no MQTT credentials.
+- API-Schlüssel werden weder im Dashboard noch über die Lese-APIs offengelegt.
+- Anonymer MQTT-Zugriff wurde ausschließlich für die lokale Entwicklung verwendet.
+- Eine produktive MQTT-Bereitstellung erfordert Authentifizierung, Topic-ACLs und TLS.
+- Der Browsercode enthält keine MQTT-Zugangsdaten.
 
-## Future Improvements
+## Zukünftige Verbesserungen
 
-- MQTT TLS and per-device ACLs
-- device provisioning
-- WebSockets or Server-Sent Events for push updates
-- alerting
-- production time-series storage
-- user authentication
+- MQTT-TLS und gerätespezifische ACLs
+- Gerätebereitstellung
+- WebSockets oder Server-Sent Events für Push-Aktualisierungen
+- Benachrichtigungen
+- Produktive Zeitreihenspeicherung
+- Benutzerauthentifizierung
